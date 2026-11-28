@@ -6,6 +6,14 @@ versão menor; mudar o que um componente faz com a mesma prop, ou tirar uma, é 
 
 ## [Não lançado]
 
+## [0.8.2] - 2026-11-28
+
+### Corrigido
+
+- **A gaveta é opaca.** O painel da `RosGaveta` era 97% opaco no escuro e 84% no claro, e o
+  texto da lista do app aparecia entre os itens do menu (QA das Notas na casca). Agora ele é a
+  superfície do tema, cheia, nos dois.
+
 ## [0.8.1] - 2026-11-28
 
 ### Corrigido

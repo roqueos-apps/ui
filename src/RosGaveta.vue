@@ -170,7 +170,9 @@ useSobreposicao(() => props.modelValue, painel)
         var(--rui-gaveta-base, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))
     );
   color: rgba(var(--ros-text-rgb, 255, 255, 255), 0.95);
-  background: rgba(var(--ros-surface-0-rgb, 30, 30, 30), 0.97);
+  /* Opaca: o menu fica em cima da lista do app, e com qualquer transparência o texto de baixo
+     aparecia entre os itens da gaveta (QA das Notas, 28/11/2026). */
+  background: rgb(var(--ros-surface-0-rgb, 30, 30, 30));
   box-shadow: 12px 0 40px rgba(var(--ros-shadow-rgb, 0, 0, 0), 0.45);
   outline: none;
   touch-action: pan-y;
@@ -179,7 +181,7 @@ useSobreposicao(() => props.modelValue, painel)
 }
 
 [data-ros-tema='claro'] .rui-gaveta__painel {
-  background: rgba(var(--ros-surface-0-rgb, 240, 240, 243), 0.84);
+  background: rgb(var(--ros-surface-1-rgb, 250, 250, 252));
 }
 
 .rui-gaveta__cabeca {
