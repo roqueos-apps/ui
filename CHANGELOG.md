@@ -6,6 +6,18 @@ versão menor; mudar o que um componente faz com a mesma prop, ou tirar uma, é 
 
 ## [Não lançado]
 
+## [0.8.1] - 2026-11-28
+
+### Corrigido
+
+- **A gaveta não desce o topo duas vezes.** O painel da `RosGaveta` somava o
+  `env(safe-area-inset-top)` do aparelho, e a janela do app no RoqueOS já começa abaixo da barra
+  de status: num iPhone, o menu do celular ganhava no topo um vão do tamanho dela. A gaveta e a
+  `RosCasca` aceitam `areaSegura` (o `sistema.tela.areaSegura()` do app-sdk 0.4.0), que dá o
+  respiro de cima e de baixo; sem ela, o topo não ganha nada e a base fica com o inset do
+  aparelho. O `casca.spec.js` reprova qualquer arquivo do kit com o inset do topo cru, como o
+  `jogo-area-segura-do-topo.spec.js` do RoqueOS, que achou o defeito.
+
 ## [0.8.0] - 2026-11-28
 
 A casca de app, para um app de fora ter o mesmo menu dos de dentro do RoqueOS. Tudo novo:

@@ -15,11 +15,12 @@
         aria-modal="true"
         :aria-labelledby="idDoTitulo"
         tabindex="-1"
-        :style="
+        :style="[
+          estiloDaArea,
           arraste < 0
             ? { transform: `translateX(${emRtl ? -arraste : arraste}px)`, transition: 'none' }
-            : null
-        "
+            : null,
+        ]"
         @pointerdown="comecarArraste"
         @pointermove="arrastar"
         @pointerup="soltar"
@@ -53,7 +54,7 @@
 // arrastando o painel para a lateral além de um terço da largura dele; devolve o foco para
 // quem abriu. Em RTL ela entra pela direita (o `:dir(rtl)` do CSS e a direção calculada no
 // arraste olham a mesma coisa).
-import { ref, useId, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import RosIcone from './RosIcone.vue'
 import RosBotao from './RosBotao.vue'
 import { estiloDoAcento } from './acento.js'
@@ -68,10 +69,26 @@ const props = defineProps({
   rotuloFechar: { type: String, required: true },
   /** O id do painel, para o `aria-controls` de quem abre. */
   idDoPainel: { type: String, default: '' },
+  /**
+   * A área segura que sobra para o app, em px: o `sistema.tela.areaSegura()` do app-sdk 0.4.0
+   * (`{ topo, base, inicio, fim }`). A janela do app no RoqueOS já começa abaixo da barra de
+   * status, então somar o inset do topo do aparelho desceria duas vezes. Sem ela, o topo
+   * não ganha nada e a base fica com o inset do aparelho.
+   */
+  areaSegura: { type: Object, default: null },
 })
 const emit = defineEmits(['update:modelValue'])
 
 const painel = ref(null)
+const px = (n) => (Number.isFinite(n) && n > 0 ? `${n}px` : '0px')
+const estiloDaArea = computed(() =>
+  props.areaSegura
+    ? {
+        '--rui-gaveta-topo': px(props.areaSegura.topo),
+        '--rui-gaveta-base': px(props.areaSegura.base),
+      }
+    : null,
+)
 const idDoTitulo = `rui-gaveta-${useId()}`
 const fechar = () => emit('update:modelValue', false)
 
@@ -147,11 +164,11 @@ useSobreposicao(() => props.modelValue, painel)
   flex-direction: column;
   width: min(280px, 85%);
   height: 100%;
-  padding: calc(
-      var(--ros-space-3, 12px) + var(--safe-area-inset-top, env(safe-area-inset-top, 0px))
-    )
-    var(--ros-space-3, 12px)
-    calc(var(--ros-space-3, 12px) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  padding: calc(var(--ros-space-3, 12px) + var(--rui-gaveta-topo, 0px)) var(--ros-space-3, 12px)
+    calc(
+      var(--ros-space-3, 12px) +
+        var(--rui-gaveta-base, var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))
+    );
   color: rgba(var(--ros-text-rgb, 255, 255, 255), 0.95);
   background: rgba(var(--ros-surface-0-rgb, 30, 30, 30), 0.97);
   box-shadow: 12px 0 40px rgba(var(--ros-shadow-rgb, 0, 0, 0), 0.45);

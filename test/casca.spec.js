@@ -2,6 +2,8 @@
 // contrato de comportamento contra a `RosCasca`, e a gaveta contra o de sobreposição.
 import { describe, test, expect, afterEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import * as sdk from '@roqueos-apps/app-sdk'
 import {
@@ -109,7 +111,7 @@ describe('o estado da casca (useCasca)', () => {
   })
 })
 
-function montarCasca({ celular, guardar = null } = {}) {
+function montarCasca({ celular, guardar = null, areaSegura = null } = {}) {
   const casca = ref(null)
   const ativo = ref('todas')
   const Raiz = defineComponent({
@@ -125,6 +127,7 @@ function montarCasca({ celular, guardar = null } = {}) {
               textos: TEXTOS,
               celular,
               guardar,
+              areaSegura,
             },
             {
               menu: () =>
@@ -292,6 +295,44 @@ describe('a casca medida de verdade', () => {
     expect(document.activeElement).toBe(w.find('.rui-casca__expandir').element)
     expect(w.find('.rui-item').attributes('aria-label')).toBe('Todas (3)')
     w.unmount()
+  })
+})
+
+describe('a área segura da gaveta', () => {
+  const variaveis = (el) => ({
+    topo: el.style.getPropertyValue('--rui-gaveta-topo'),
+    base: el.style.getPropertyValue('--rui-gaveta-base'),
+  })
+
+  test('a área que o sistema entrega vira o respiro do painel, e o que não é número vira 0', async () => {
+    const { w, casca } = montarCasca({
+      celular: true,
+      areaSegura: { topo: 0, base: 34, inicio: 0, fim: Number.NaN },
+    })
+    await nextTick()
+    casca.value.abrirGaveta()
+    await nextTick()
+    expect(variaveis(w.find('.rui-gaveta__painel').element)).toEqual({ topo: '0px', base: '34px' })
+    w.unmount()
+  })
+
+  test('sem a área, o painel não declara nada e fica com o inset do aparelho só na base', async () => {
+    const { w, casca } = montarCasca({ celular: true })
+    await nextTick()
+    casca.value.abrirGaveta()
+    await nextTick()
+    expect(variaveis(w.find('.rui-gaveta__painel').element)).toEqual({ topo: '', base: '' })
+    w.unmount()
+  })
+
+  // A janela do app no RoqueOS já começa abaixo da barra de status: o inset do topo cru desce
+  // o conteúdo duas vezes (o `jogo-area-segura-do-topo.spec.js` do RoqueOS reprova o kit por isso).
+  test('nenhum arquivo do kit soma o env(safe-area-inset-top) cru', () => {
+    const pasta = resolve('src')
+    const crus = readdirSync(pasta).filter((nome) =>
+      /env\(\s*safe-area-inset-top/.test(readFileSync(join(pasta, nome), 'utf8')),
+    )
+    expect(crus).toEqual([])
   })
 })
 
