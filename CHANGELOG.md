@@ -35,9 +35,6 @@ nenhum componente que existia mudou.
 - `devDependency` do `app-sdk` de 0.2.0 para 0.4.0: o `regras.spec.js` confere o kit contra a
   lista de variáveis do SDK instalado, e as peças novas usam as variáveis da 0.4.0 (accent da
   janela, escalas, superfícies), sempre com valor de reserva.
-
-### Mudado
-
 - A documentação segue o padrão da família (18/11/2026): inglês como principal em `docs/`, o par
   em português em `docs/pt-BR/`, declarados em `docs/docs.json`. O `README.md` e o
   `CONTRIBUTING.md` passam a ser em inglês; o português está em `README.pt-BR.md` e em
