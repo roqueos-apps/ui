@@ -1,6 +1,6 @@
 // A casca de app do kit (0.8.0): os números iguais aos do SDK, o estado (`useCasca`), o
 // contrato de comportamento contra a `RosCasca`, e a gaveta contra o de sobreposição.
-import { describe, test, expect } from 'vitest'
+import { describe, test, expect, afterEach, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import * as sdk from '@roqueos-apps/app-sdk'
@@ -191,7 +191,7 @@ describe('os itens dentro da casca', () => {
     await nextTick()
     const item = w.find('.rui-item')
     expect(item.classes()).toContain('rui-item--trilho')
-    expect(item.attributes()).toMatchObject({ 'aria-label': 'Todas', title: 'Todas' })
+    expect(item.attributes()).toMatchObject({ 'aria-label': 'Todas (3)', title: 'Todas' })
     expect(item.find('.rui-item__rotulo').exists()).toBe(false)
     // A contagem vira um ponto no trilho.
     expect(item.find('.rui-item__ponto').exists()).toBe(true)
@@ -234,6 +234,111 @@ describe('os itens dentro da casca', () => {
     casca.value.alternar()
     await nextTick()
     expect(w.find('.rui-casca__barra .rui-botao').attributes('aria-expanded')).toBe('false')
+    w.unmount()
+  })
+})
+
+describe('a casca medida de verdade', () => {
+  // O jsdom não tem layout: aqui a largura da raiz é dada pelo teste, como o navegador daria.
+  const comLargura = (px) =>
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function () {
+      return this.classList?.contains('rui-casca') ? px : 0
+    })
+  afterEach(() => vi.restoreAllMocks())
+
+  test('janela estreita (menos de 560) é compacta mesmo na mesa', async () => {
+    comLargura(500)
+    const { w, casca } = montarCasca({ celular: false })
+    await nextTick()
+    expect(casca.value.modo).toBe('compacto')
+    expect(w.find('nav.rui-casca__menu').exists()).toBe(false)
+    expect(w.find('.rui-cabecalho__menu').exists()).toBe(true)
+    w.unmount()
+  })
+
+  test('sem espaço para o conteúdo o menu vira trilho, e o divisor sai sem deixar o arraste preso', async () => {
+    comLargura(760)
+    const { w, casca } = montarCasca({ celular: false })
+    await nextTick()
+    expect(casca.value.modo).toBe('aberto')
+    const divisor = w.find('[role="separator"]')
+    await divisor.trigger('pointerdown', { button: 0, clientX: 240, pointerId: 1 })
+    expect(w.find('.rui-casca').classes()).toContain('rui-casca--arrastando')
+    // Arrastar para a direita até o conteúdo ficar com menos de 480: vira trilho.
+    await divisor.trigger('pointermove', { clientX: 320, pointerId: 1 })
+    await nextTick()
+    expect(casca.value.modo).toBe('trilho')
+    expect(w.find('[role="separator"]').exists()).toBe(false)
+    expect(w.find('.rui-casca').classes()).not.toContain('rui-casca--arrastando')
+    w.unmount()
+  })
+
+  test('o botão direito não começa a redimensionar', async () => {
+    comLargura(1200)
+    const { w } = montarCasca({ celular: false })
+    await nextTick()
+    await w.find('[role="separator"]').trigger('pointerdown', { button: 2, clientX: 240 })
+    expect(w.find('.rui-casca').classes()).not.toContain('rui-casca--arrastando')
+    w.unmount()
+  })
+
+  test('recolher leva o foco para o expandir, e o item no trilho diz a contagem', async () => {
+    comLargura(1200)
+    const { w } = montarCasca({ celular: false })
+    await nextTick()
+    await w.find('.rui-casca__recolher').trigger('click')
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(w.find('.rui-casca__expandir').element)
+    expect(w.find('.rui-item').attributes('aria-label')).toBe('Todas (3)')
+    w.unmount()
+  })
+})
+
+describe('arrastar a gaveta', () => {
+  const toque = (el, tipo, x, y = 100) =>
+    el.dispatchEvent(
+      Object.assign(new Event(tipo, { bubbles: true }), {
+        pointerType: 'touch',
+        pointerId: 7,
+        clientX: x,
+        clientY: y,
+      }),
+    )
+
+  test('de lado além de um terço fecha, mesmo começando em cima de um item', async () => {
+    const { w, casca } = montarCasca({ celular: true })
+    await nextTick()
+    casca.value.abrirGaveta()
+    await nextTick()
+    const item = w.find('.rui-gaveta .rui-item').element
+    toque(item, 'pointerdown', 250)
+    toque(item, 'pointermove', 200)
+    toque(item, 'pointermove', 100)
+    toque(item, 'pointerup', 100)
+    await nextTick()
+    expect(casca.value.gaveta).toBe(false)
+    w.unmount()
+  })
+
+  test('para baixo é rolagem, e pouco para o lado volta ao lugar', async () => {
+    const { w, casca } = montarCasca({ celular: true })
+    await nextTick()
+    casca.value.abrirGaveta()
+    await nextTick()
+    const painel = w.find('.rui-gaveta__painel').element
+    toque(painel, 'pointerdown', 250, 100)
+    toque(painel, 'pointermove', 245, 300)
+    await nextTick()
+    // Para baixo a gaveta não se mexe: o gesto é da lista que rola.
+    expect(painel.style.transform).toBe('')
+    toque(painel, 'pointerup', 245, 300)
+    toque(painel, 'pointerdown', 250)
+    toque(painel, 'pointermove', 220)
+    toque(painel, 'pointerup', 220)
+    await nextTick()
+    expect(casca.value.gaveta).toBe(true)
+    expect(painel.style.transform).toBe('')
     w.unmount()
   })
 })

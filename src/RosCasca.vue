@@ -28,7 +28,7 @@
               icone="first_page"
               :rotulo="textos.recolher"
               class="rui-casca__recolher"
-              @click="casca.recolher"
+              @click="recolher"
             />
           </div>
 
@@ -46,7 +46,8 @@
               v-if="trilho"
               icone="last_page"
               :rotulo="textos.expandir"
-              @click="casca.expandir"
+              class="rui-casca__expandir"
+              @click="expandir"
             />
           </div>
         </div>
@@ -67,6 +68,7 @@
         @pointermove="arrastar"
         @pointerup="soltar"
         @pointercancel="soltar"
+        @lostpointercapture="soltar"
         @keydown="casca.teclaDoDivisor"
       >
         <span class="rui-casca__divisor-linha" />
@@ -93,7 +95,8 @@
           :rotulo="casca.menuVisivel.value ? textos.esconder : textos.mostrar"
           :aria-expanded="casca.menuVisivel.value ? 'true' : 'false'"
           :aria-controls="idDoMenu"
-          @click="casca.alternar"
+          class="rui-casca__alternar"
+          @click="alternar"
         />
         <h2 :id="idDoTitulo" class="rui-casca__titulo">{{ secao || titulo }}</h2>
         <slot name="barra" />
@@ -144,7 +147,7 @@
 // do SDK) e chama `alternar()` desta casca: o kit não escuta a `window`.
 //
 // Mora dentro da raiz do app e não mexe no `document`. A gaveta é a `RosGaveta`, dentro do app.
-import { computed, onBeforeUnmount, onMounted, provide, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, useId, watch } from 'vue'
 import RosIcone from './RosIcone.vue'
 import RosBotao from './RosBotao.vue'
 import RosGaveta from './RosGaveta.vue'
@@ -194,7 +197,10 @@ const raiz = ref(null)
 const larguraDaRaiz = ref(0)
 let observador = null
 onMounted(() => {
-  const medir = () => (larguraDaRaiz.value = raiz.value?.getBoundingClientRect().width || 0)
+  // A caixa de layout (`offsetWidth`), e não o retângulo na tela: medida durante uma
+  // transformação de escala (a janela abrindo) encolhia a casca, e o ResizeObserver não
+  // avisa de novo quando a escala volta a 1 (o Goal 71 do RoqueOS, no useElementSize).
+  const medir = () => (larguraDaRaiz.value = raiz.value?.offsetWidth || 0)
   medir()
   if (typeof ResizeObserver === 'function') {
     observador = new ResizeObserver(medir)
@@ -229,6 +235,9 @@ let inicioX = 0
 let inicioLargura = 0
 let rtl = false
 function comecarArraste(e) {
+  // Só o botão principal: o direito abre o menu de contexto, não redimensiona.
+  if (e.button !== undefined && e.button !== 0) return
+  e.preventDefault?.()
   arrastando.value = true
   inicioX = e.clientX
   inicioLargura = casca.largura.value
@@ -246,10 +255,40 @@ function soltar() {
   casca.soltarDivisor()
 }
 
+// O divisor some quando o menu deixa de estar aberto no meio do arraste (o trilho automático
+// pega a janela estreita): ele levava a captura do ponteiro, e o arraste ficaria preso.
+watch(casca.modo, (modo) => {
+  if (modo !== 'aberto') soltar()
+})
+
+// O foco não cai no <body> quando o botão apertado some: vai para o botão que faz o contrário,
+// e, quando o menu esconde com o foco dentro dele, para o botão que o mostra de novo.
+const focar = async (seletor) => {
+  await nextTick()
+  raiz.value?.querySelector(seletor)?.focus()
+}
+function recolher() {
+  casca.recolher()
+  focar('.rui-casca__expandir')
+}
+function expandir() {
+  casca.expandir()
+  focar('.rui-casca__recolher')
+}
+function alternar() {
+  const dentroDoMenu = raiz.value?.querySelector('nav')?.contains(document.activeElement)
+  casca.alternar()
+  if (dentroDoMenu && casca.modo.value === 'escondido') focar('.rui-casca__alternar')
+}
+// A janela alargou com a gaveta aberta: a gaveta e o botão que a abriu somem juntos.
+watch(casca.compacto, (compacto) => {
+  if (!compacto && document.activeElement === document.body) focar('.rui-casca__alternar')
+})
+
 defineExpose({
-  alternar: casca.alternar,
-  recolher: casca.recolher,
-  expandir: casca.expandir,
+  alternar,
+  recolher,
+  expandir,
   abrirGaveta: casca.abrirGaveta,
   fecharGaveta: casca.fecharGaveta,
   modo: casca.modo,
@@ -441,6 +480,10 @@ defineExpose({
   flex-direction: column;
   min-width: 0;
   background: rgba(var(--ros-surface-0-rgb, 30, 30, 30), 0.9);
+}
+
+[data-ros-tema='claro'] .rui-casca__barra {
+  background: rgba(var(--ros-surface-1-rgb, 250, 250, 252), 0.8);
 }
 
 [data-ros-tema='claro'] .rui-casca__conteudo {

@@ -8,7 +8,9 @@
       :aria-controls="controla || undefined"
       @click="$emit('abrir')"
     />
-    <h2 class="rui-cabecalho__titulo">{{ titulo }}</h2>
+    <!-- Um span, e não um h2: o título da seção já é um cabeçalho escondido dentro da casca,
+         e dois iguais seriam lidos duas vezes. -->
+    <span class="rui-cabecalho__titulo">{{ titulo }}</span>
     <div class="rui-cabecalho__acao">
       <slot name="acao" />
     </div>
@@ -43,6 +45,10 @@ defineEmits(['abrir'])
   background: rgba(var(--ros-surface-0-rgb, 30, 30, 30), 0.72);
 }
 
+[data-ros-tema='claro'] .rui-cabecalho {
+  background: rgba(var(--ros-surface-1-rgb, 250, 250, 252), 0.8);
+}
+
 /* O alvo de toque de 44px, mesmo com o botão do kit menor. */
 .rui-cabecalho__menu,
 .rui-cabecalho__acao :deep(.rui-botao--so-icone) {
@@ -51,6 +57,7 @@ defineEmits(['abrir'])
 }
 
 .rui-cabecalho__titulo {
+  display: block;
   flex: 1;
   min-width: 0;
   margin: 0;

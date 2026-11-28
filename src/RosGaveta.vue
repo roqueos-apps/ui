@@ -51,8 +51,9 @@
 //
 // 280px, ou 85% da largura quando o app é estreito. Fecha pelo Esc, pelo véu, pelo fechar e
 // arrastando o painel para a lateral além de um terço da largura dele; devolve o foco para
-// quem abriu. Em RTL ela entra pela direita (o `inset-inline-start` do CSS cuida).
-import { ref, useId } from 'vue'
+// quem abriu. Em RTL ela entra pela direita (o `:dir(rtl)` do CSS e a direção calculada no
+// arraste olham a mesma coisa).
+import { ref, useId, watch } from 'vue'
 import RosIcone from './RosIcone.vue'
 import RosBotao from './RosBotao.vue'
 import { estiloDoAcento } from './acento.js'
@@ -74,34 +75,54 @@ const painel = ref(null)
 const idDoTitulo = `rui-gaveta-${useId()}`
 const fechar = () => emit('update:modelValue', false)
 
-// Arrastar para a lateral: o dedo puxa o painel; passou de um terço, fecha.
+// Arrastar para a lateral, como a ROSDrawer: o gesto só vira arraste quando fica claro que é
+// horizontal (10px, e mais de lado que para baixo). Até lá o toque é do que está embaixo: o
+// item do menu recebe o clique, e a lista rola. Passou de um terço da largura, fecha.
 const arraste = ref(0)
-let inicio = null
 const emRtl = ref(false)
+const arrastando = ref(false)
+let inicio = null
 function comecarArraste(e) {
-  if (e.pointerType === 'mouse' || e.target.closest?.('button, a, input, textarea, select')) return
-  inicio = e.clientX
+  if (e.pointerType === 'mouse') return
+  inicio = { x: e.clientX, y: e.clientY, id: e.pointerId, alvo: e.currentTarget }
   emRtl.value = getComputedStyle(e.currentTarget).direction === 'rtl'
-  arraste.value = 0
-  e.currentTarget.setPointerCapture?.(e.pointerId)
 }
 function arrastar(e) {
-  if (inicio === null) return
-  const dx = e.clientX - inicio
+  if (!inicio) return
+  const dx = e.clientX - inicio.x
+  const dy = e.clientY - inicio.y
+  if (!arrastando.value) {
+    if (Math.abs(dx) < 10 || Math.abs(dx) <= Math.abs(dy)) return
+    arrastando.value = true
+    inicio.alvo.setPointerCapture?.(inicio.id)
+  }
   // Só para fora (para a esquerda, ou para a direita em RTL); a gaveta não passa do lugar.
   arraste.value = Math.min(0, emRtl.value ? -dx : dx)
 }
 function soltar(e) {
-  if (inicio === null) return
+  if (!inicio) return
   const largura = e.currentTarget?.getBoundingClientRect?.().width || 280
-  const passou = -arraste.value > largura / 3
+  const passou = arrastando.value && -arraste.value > largura / 3
+  if (passou) {
+    // Sai de onde o dedo largou: o deslocamento fica até a gaveta ir embora.
+    inicio = null
+    arrastando.value = false
+    fechar()
+    return
+  }
   cancelarArraste()
-  if (passou) fechar()
 }
 function cancelarArraste() {
   inicio = null
+  arrastando.value = false
   arraste.value = 0
 }
+watch(
+  () => props.modelValue,
+  (aberta) => {
+    if (aberta) cancelarArraste()
+  },
+)
 
 useSobreposicao(() => props.modelValue, painel)
 </script>
@@ -136,6 +157,12 @@ useSobreposicao(() => props.modelValue, painel)
   box-shadow: 12px 0 40px rgba(var(--ros-shadow-rgb, 0, 0, 0), 0.45);
   outline: none;
   touch-action: pan-y;
+  /* A volta ao lugar quando o arraste não passou do limite. */
+  transition: transform var(--ros-duration-fast, 0.15s) ease;
+}
+
+[data-ros-tema='claro'] .rui-gaveta__painel {
+  background: rgba(var(--ros-surface-0-rgb, 240, 240, 243), 0.84);
 }
 
 .rui-gaveta__cabeca {
@@ -196,8 +223,8 @@ useSobreposicao(() => props.modelValue, painel)
   transform: translateX(-100%);
 }
 
-[dir='rtl'] .rui-gaveta-enter-from .rui-gaveta__painel,
-[dir='rtl'] .rui-gaveta-leave-to .rui-gaveta__painel {
+.rui-gaveta-enter-from:dir(rtl) .rui-gaveta__painel,
+.rui-gaveta-leave-to:dir(rtl) .rui-gaveta__painel {
   transform: translateX(100%);
 }
 

@@ -8,7 +8,7 @@
       'rui-item--gaveta': naGaveta,
     }"
     :aria-current="ativo ? 'page' : undefined"
-    :aria-label="noTrilho ? rotulo : undefined"
+    :aria-label="noTrilho ? nomeNoTrilho : undefined"
     :title="noTrilho ? rotulo : undefined"
     :disabled="desabilitado || undefined"
     @click="aoClicar"
@@ -33,7 +33,7 @@
 import { computed, inject } from 'vue'
 import RosIcone from './RosIcone.vue'
 
-defineProps({
+const props = defineProps({
   icone: { type: String, required: true },
   rotulo: { type: String, required: true },
   ativo: { type: Boolean, default: false },
@@ -46,6 +46,12 @@ const casca = inject('rui-casca', null)
 const local = inject('rui-casca-local', null)
 const noTrilho = computed(() => Boolean(local?.trilho?.value))
 const naGaveta = computed(() => Boolean(local?.gaveta))
+// No trilho a contagem vira um ponto sem texto: o número vai para o nome que o leitor lê.
+const nomeNoTrilho = computed(() =>
+  props.contagem === null || props.contagem === '' || props.contagem === 0
+    ? props.rotulo
+    : `${props.rotulo} (${props.contagem})`,
+)
 
 function aoClicar(evento) {
   emit('click', evento)
