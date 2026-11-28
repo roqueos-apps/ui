@@ -120,3 +120,129 @@ export function testarSobreposicao(
     })
   })
 }
+
+// O CONTRATO DE COMPORTAMENTO DA CASCA DE APP, executável (0.8.0).
+//
+// A `RosCasca` do kit e a `ROSAppShell` do RoqueOS são a mesma casca dos dois lados: quem
+// recolhe o menu das Notas e o do Finder precisa achar os mesmos três estados, o mesmo divisor
+// pelo teclado e a mesma gaveta no celular. Este pacote cobra isso de qualquer uma, por um
+// adaptador que cada lado escreve:
+//
+//   testarCasca({ describe, test, expect }, { nome, montar })
+//
+// `montar({ celular })` monta a casca numa raiz larga (1200px ou mais) e devolve:
+//   modo()            'aberto' | 'trilho' | 'escondido' | 'compacto'
+//   larguraDoMenu()   a largura do menu agora, em px
+//   limites           [mínimo, máximo] da largura do menu aberto
+//   menu()            o elemento do menu do desktop, ou null
+//   divisor()         o divisor (role="separator"), ou null
+//   cabecalho()       o botão que abre a gaveta no celular, ou null
+//   gavetaAberta()    se a gaveta está aberta
+//   alternar(), recolher(), expandir()   o que a pessoa faz (podem ser async)
+//   desmontar()
+
+/** Os comportamentos da casca, pelo nome. `pular` de quem ainda não cumpre usa estes nomes. */
+export const COMPORTAMENTOS_DA_CASCA = Object.freeze({
+  tresEstados: 'o menu abre, recolhe num trilho de 64px e esconde',
+  escondidoForaDoTab: 'escondido, o menu sai do Tab e do leitor de tela',
+  divisorPeloTeclado: 'o divisor anda pelas setas, Home e End, preso aos limites',
+  celularViraGaveta: 'no celular não há menu lateral: há o botão que abre a gaveta',
+  alternarNoCelular: 'no celular, alternar abre e fecha a gaveta',
+})
+
+/**
+ * @param {{ describe: Function, test: Function, expect: Function }} t
+ * @param {{
+ *   nome: string,
+ *   montar: (opcoes: { celular: boolean }) => Promise<object> | object,
+ *   pular?: Partial<Record<keyof typeof COMPORTAMENTOS_DA_CASCA, string>>,
+ *   esperar?: () => Promise<void>,
+ * }} alvo
+ */
+export function testarCasca(
+  { describe, test, expect },
+  { nome, montar, pular = {}, esperar = () => new Promise((r) => setTimeout(r, 0)) },
+) {
+  const caso = (chave, corpo) => {
+    const titulo = COMPORTAMENTOS_DA_CASCA[chave]
+    if (pular[chave]) test.skip(`${titulo} (ainda não: ${pular[chave]})`, corpo)
+    else test(titulo, corpo)
+  }
+  const passo = async (fn) => {
+    await fn()
+    await esperar()
+  }
+
+  describe(`comportamento da casca: ${nome}`, () => {
+    caso('tresEstados', async () => {
+      const c = await montar({ celular: false })
+      await esperar()
+      expect(c.modo()).toBe('aberto')
+      await passo(c.recolher)
+      expect([c.modo(), c.larguraDoMenu()]).toEqual(['trilho', 64])
+      await passo(c.expandir)
+      expect(c.modo()).toBe('aberto')
+      await passo(c.alternar)
+      expect([c.modo(), c.larguraDoMenu()]).toEqual(['escondido', 0])
+      await passo(c.alternar)
+      expect(c.modo()).toBe('aberto')
+      c.desmontar()
+    })
+
+    caso('escondidoForaDoTab', async () => {
+      const c = await montar({ celular: false })
+      await esperar()
+      expect(c.menu().hasAttribute('inert')).toBe(false)
+      await passo(c.alternar)
+      expect(c.menu().hasAttribute('inert')).toBe(true)
+      expect(c.divisor()).toBeNull()
+      c.desmontar()
+    })
+
+    caso('divisorPeloTeclado', async () => {
+      const c = await montar({ celular: false })
+      await esperar()
+      const [minimo, maximo] = c.limites
+      const tecla = async (key) => {
+        c.divisor().dispatchEvent(
+          new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+        )
+        await esperar()
+      }
+      const divisor = c.divisor()
+      expect(divisor.getAttribute('role')).toBe('separator')
+      expect(Number(divisor.getAttribute('aria-valuemin'))).toBe(minimo)
+      expect(Number(divisor.getAttribute('aria-valuemax'))).toBe(maximo)
+      await tecla('End')
+      expect(c.larguraDoMenu()).toBe(maximo)
+      await tecla('ArrowRight')
+      expect(c.larguraDoMenu()).toBe(maximo)
+      await tecla('ArrowLeft')
+      expect(c.larguraDoMenu()).toBe(maximo - 16)
+      await tecla('Home')
+      expect(c.larguraDoMenu()).toBe(minimo)
+      expect(Number(c.divisor().getAttribute('aria-valuenow'))).toBe(minimo)
+      c.desmontar()
+    })
+
+    caso('celularViraGaveta', async () => {
+      const c = await montar({ celular: true })
+      await esperar()
+      expect(c.modo()).toBe('compacto')
+      expect(c.menu()).toBeNull()
+      expect(c.cabecalho()).not.toBeNull()
+      expect(c.gavetaAberta()).toBe(false)
+      c.desmontar()
+    })
+
+    caso('alternarNoCelular', async () => {
+      const c = await montar({ celular: true })
+      await esperar()
+      await passo(c.alternar)
+      expect(c.gavetaAberta()).toBe(true)
+      await passo(c.alternar)
+      expect(c.gavetaAberta()).toBe(false)
+      c.desmontar()
+    })
+  })
+}

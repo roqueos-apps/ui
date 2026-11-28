@@ -1,0 +1,239 @@
+// A casca de app do kit (0.8.0): os números iguais aos do SDK, o estado (`useCasca`), o
+// contrato de comportamento contra a `RosCasca`, e a gaveta contra o de sobreposição.
+import { describe, test, expect } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import * as sdk from '@roqueos-apps/app-sdk'
+import {
+  CASCA_COMPACTA_ABAIXO,
+  CHAVE_DA_CASCA,
+  CONTEUDO_MINIMO_DA_CASCA,
+  LARGURA_DO_TRILHO,
+  MODOS_DA_CASCA,
+  PASSO_DO_DIVISOR,
+  useCasca,
+} from '../src/casca.js'
+import RosCasca from '../src/RosCasca.vue'
+import RosGaveta from '../src/RosGaveta.vue'
+import RosItemDeNavegacao from '../src/RosItemDeNavegacao.vue'
+import RosSecao from '../src/RosSecao.vue'
+import { testarCasca, testarSobreposicao } from '../src/comportamento.js'
+import { montadorDe } from './montar.js'
+
+const TEXTOS = {
+  navegacao: 'Navegação',
+  ferramentas: 'Ferramentas',
+  menu: 'Menu',
+  mostrar: 'Mostrar o menu',
+  esconder: 'Esconder o menu',
+  recolher: 'Recolher',
+  expandir: 'Expandir',
+  largura: 'Largura do menu',
+  fechar: 'Fechar',
+}
+
+describe('os números da casca são os do app-sdk', () => {
+  test('a cópia do kit não se afastou do SDK', () => {
+    expect({
+      modos: [...MODOS_DA_CASCA],
+      trilho: LARGURA_DO_TRILHO,
+      compacta: CASCA_COMPACTA_ABAIXO,
+      conteudo: CONTEUDO_MINIMO_DA_CASCA,
+      passo: PASSO_DO_DIVISOR,
+      chave: CHAVE_DA_CASCA,
+    }).toEqual({
+      modos: [...sdk.MODOS_DA_CASCA],
+      trilho: sdk.LARGURA_DO_TRILHO,
+      compacta: sdk.CASCA_COMPACTA_ABAIXO,
+      conteudo: sdk.CONTEUDO_MINIMO_DA_CASCA,
+      passo: sdk.PASSO_DO_DIVISOR,
+      chave: sdk.CHAVE_DA_CASCA,
+    })
+  })
+})
+
+describe('o estado da casca (useCasca)', () => {
+  const guardarEmMemoria = (inicial = null) => {
+    const dados = new Map(inicial ? [[CHAVE_DA_CASCA, inicial]] : [])
+    return { dados, ler: (k) => dados.get(k) ?? null, gravar: (k, v) => dados.set(k, v) }
+  }
+
+  test('lembra o modo e a largura, presos aos limites, e grava na escolha', () => {
+    const guardar = guardarEmMemoria(JSON.stringify({ modo: 'trilho', largura: 2000 }))
+    const c = useCasca({ celular: () => false, larguraDaRaiz: ref(1200), guardar })
+    expect([c.modo.value, c.largura.value]).toEqual(['trilho', 320])
+    c.expandir()
+    expect(JSON.parse(guardar.dados.get(CHAVE_DA_CASCA))).toEqual({ modo: 'aberto', largura: 320 })
+  })
+
+  test('texto quebrado e modo de outra versão voltam ao padrão', () => {
+    const c = useCasca({
+      celular: () => false,
+      larguraDaRaiz: ref(1200),
+      guardar: guardarEmMemoria('{"modo":"recolhida"'),
+      modoPadrao: 'trilho',
+    })
+    expect([c.modo.value, c.largura.value]).toEqual(['trilho', 240])
+  })
+
+  test('sem espaço para o conteúdo o menu vira trilho sozinho, sem gravar', async () => {
+    const raiz = ref(1200)
+    const guardar = guardarEmMemoria()
+    const c = useCasca({ celular: () => false, larguraDaRaiz: raiz, guardar })
+    raiz.value = 240 + CONTEUDO_MINIMO_DA_CASCA - 1
+    await nextTick()
+    expect(c.modo.value).toBe('trilho')
+    expect(guardar.dados.size).toBe(0)
+    // Pedir para expandir ali estreita o menu até o conteúdo caber, e a escolha vale.
+    c.expandir()
+    expect(c.modo.value).toBe('aberto')
+    expect(c.largura.value).toBe(raiz.value - CONTEUDO_MINIMO_DA_CASCA)
+  })
+
+  test('janela estreita fica compacta, e a gaveta fecha quando ela alarga', async () => {
+    const raiz = ref(CASCA_COMPACTA_ABAIXO - 1)
+    const c = useCasca({ celular: () => false, larguraDaRaiz: raiz })
+    expect(c.compacto.value).toBe(true)
+    c.alternar()
+    expect(c.gaveta.value).toBe(true)
+    raiz.value = 1200
+    await nextTick()
+    expect([c.compacto.value, c.gaveta.value]).toEqual([false, false])
+  })
+
+  test('em RTL a seta para a esquerda alarga o menu', () => {
+    const c = useCasca({ celular: () => false, larguraDaRaiz: ref(1200), rtl: () => true })
+    const e = { key: 'ArrowLeft', preventDefault() {} }
+    c.teclaDoDivisor(e)
+    expect(c.largura.value).toBe(240 + PASSO_DO_DIVISOR)
+  })
+})
+
+function montarCasca({ celular, guardar = null } = {}) {
+  const casca = ref(null)
+  const ativo = ref('todas')
+  const Raiz = defineComponent({
+    setup() {
+      return () =>
+        h('div', { class: 'raiz-do-app', style: 'position: relative; width: 1200px' }, [
+          h(
+            RosCasca,
+            {
+              ref: casca,
+              titulo: 'Notas',
+              icone: 'sticky_note_2',
+              textos: TEXTOS,
+              celular,
+              guardar,
+            },
+            {
+              menu: () =>
+                h(RosSecao, { titulo: 'Notas' }, () => [
+                  h(RosItemDeNavegacao, {
+                    icone: 'sticky_note_2',
+                    rotulo: 'Todas',
+                    ativo: ativo.value === 'todas',
+                    contagem: 3,
+                    onClick: () => (ativo.value = 'todas'),
+                  }),
+                  h(RosItemDeNavegacao, {
+                    icone: 'push_pin',
+                    rotulo: 'Fixadas',
+                    ativo: ativo.value === 'fixadas',
+                    onClick: () => (ativo.value = 'fixadas'),
+                  }),
+                ]),
+              default: () => h('p', 'conteúdo'),
+            },
+          ),
+        ])
+    },
+  })
+  const w = mount(Raiz, { attachTo: document.body })
+  return { w, casca, ativo }
+}
+
+testarCasca(
+  { describe, test, expect },
+  {
+    nome: 'RosCasca',
+    async montar({ celular }) {
+      const { w, casca } = montarCasca({ celular })
+      await nextTick()
+      const el = w.element
+      return {
+        modo: () => casca.value.modo,
+        larguraDoMenu: () => casca.value.larguraDoMenu,
+        limites: [200, 320],
+        menu: () => el.querySelector('nav.rui-casca__menu'),
+        divisor: () => el.querySelector('[role="separator"]'),
+        cabecalho: () => el.querySelector('.rui-cabecalho__menu'),
+        gavetaAberta: () => casca.value.gaveta,
+        alternar: () => casca.value.alternar(),
+        recolher: () => casca.value.recolher(),
+        expandir: () => casca.value.expandir(),
+        desmontar: () => w.unmount(),
+      }
+    },
+  },
+)
+
+testarSobreposicao(
+  { describe, test, expect },
+  { nome: 'RosGaveta', montar: montadorDe(RosGaveta, { titulo: 'Notas', rotuloFechar: 'Fechar' }) },
+)
+
+describe('os itens dentro da casca', () => {
+  test('no trilho o item mostra só o ícone, com o rótulo para o leitor e a dica', async () => {
+    const { w, casca } = montarCasca({ celular: false })
+    await nextTick()
+    casca.value.recolher()
+    await nextTick()
+    const item = w.find('.rui-item')
+    expect(item.classes()).toContain('rui-item--trilho')
+    expect(item.attributes()).toMatchObject({ 'aria-label': 'Todas', title: 'Todas' })
+    expect(item.find('.rui-item__rotulo').exists()).toBe(false)
+    // A contagem vira um ponto no trilho.
+    expect(item.find('.rui-item__ponto').exists()).toBe(true)
+    w.unmount()
+  })
+
+  test('o ativo leva aria-current, e escolher um item na gaveta fecha a gaveta', async () => {
+    const { w, casca, ativo } = montarCasca({ celular: true })
+    await nextTick()
+    casca.value.abrirGaveta()
+    await nextTick()
+    const itens = w.findAll('.rui-gaveta .rui-item')
+    expect(itens[0].attributes('aria-current')).toBe('page')
+    expect(itens[1].classes()).toContain('rui-item--gaveta')
+    await itens[1].trigger('click')
+    await nextTick()
+    expect([ativo.value, casca.value.gaveta]).toEqual(['fixadas', false])
+    w.unmount()
+  })
+
+  test('recolher grava a escolha no armazenamento do app', async () => {
+    const dados = new Map()
+    const guardar = { ler: (k) => dados.get(k) ?? null, gravar: (k, v) => dados.set(k, v) }
+    const { w, casca } = montarCasca({ celular: false, guardar })
+    await nextTick()
+    casca.value.recolher()
+    expect(JSON.parse(dados.get('casca'))).toEqual({ modo: 'trilho', largura: 240 })
+    w.unmount()
+  })
+
+  test('a barra do desktop diz se o menu está à mostra e o que ele controla', async () => {
+    const { w, casca } = montarCasca({ celular: false })
+    await nextTick()
+    const alternar = w.find('.rui-casca__barra .rui-botao')
+    expect(alternar.attributes()).toMatchObject({
+      'aria-expanded': 'true',
+      'aria-label': 'Esconder o menu',
+    })
+    expect(alternar.attributes('aria-controls')).toBe(w.find('nav').attributes('id'))
+    casca.value.alternar()
+    await nextTick()
+    expect(w.find('.rui-casca__barra .rui-botao').attributes('aria-expanded')).toBe('false')
+    w.unmount()
+  })
+})
