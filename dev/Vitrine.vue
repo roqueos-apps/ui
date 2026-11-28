@@ -47,6 +47,61 @@
     </section>
 
     <section>
+      <h2>RosCasca, dentro de uma "janela"</h2>
+      <div class="janela janela--casca">
+        <RosCasca
+          ref="casca"
+          titulo="Notas"
+          subtitulo="3 notas"
+          icone="sticky_note_2"
+          :secao="secoes[secao]"
+          :celular="celular"
+          :textos="textos"
+        >
+          <template #menu-topo="{ trilho }">
+            <RosBotao variante="primario" icone="add" :rotulo="trilho ? 'Nova nota' : ''">
+              <template v-if="!trilho">Nova nota</template>
+            </RosBotao>
+          </template>
+          <template #menu>
+            <RosSecao titulo="Notas">
+              <RosItemDeNavegacao
+                icone="sticky_note_2"
+                rotulo="Todas"
+                :contagem="3"
+                :ativo="secao === 'todas'"
+                @click="secao = 'todas'"
+              />
+              <RosItemDeNavegacao
+                icone="push_pin"
+                rotulo="Fixadas"
+                :contagem="1"
+                :ativo="secao === 'fixadas'"
+                @click="secao = 'fixadas'"
+              />
+            </RosSecao>
+            <RosSecao titulo="Etiquetas">
+              <RosItemDeNavegacao
+                icone="sell"
+                rotulo="Trabalho"
+                :ativo="secao === 'trabalho'"
+                @click="secao = 'trabalho'"
+              />
+            </RosSecao>
+          </template>
+          <template #barra>
+            <span class="vitrine__espaco" />
+            <RosBotao icone="search" rotulo="Buscar" />
+          </template>
+          <template #acoes-celular>
+            <RosBotao icone="search" rotulo="Buscar" />
+          </template>
+          <p class="vitrine__corpo">{{ secoes[secao] }}: o conteúdo da seção.</p>
+        </RosCasca>
+      </div>
+    </section>
+
+    <section>
       <h2>RosFolha e RosConfirmar, dentro de uma "janela"</h2>
       <div class="janela">
         <div class="linha">
@@ -92,6 +147,9 @@ import {
   RosVazio,
   RosFolha,
   RosConfirmar,
+  RosCasca,
+  RosItemDeNavegacao,
+  RosSecao,
 } from '../src/index.js'
 
 const nomes = Object.keys(ICONES)
@@ -100,6 +158,20 @@ const ligado = ref(true)
 const folha = ref(false)
 const confirmar = ref(false)
 const resultado = ref('')
+const celular = new URLSearchParams(location.search).get('celular') === '1'
+const secao = ref('todas')
+const secoes = { todas: 'Todas', fixadas: 'Fixadas', trabalho: 'Trabalho' }
+const textos = {
+  navegacao: 'Navegação das Notas',
+  ferramentas: 'Ferramentas',
+  menu: 'Abrir o menu',
+  mostrar: 'Mostrar o menu',
+  esconder: 'Esconder o menu',
+  recolher: 'Recolher o menu',
+  expandir: 'Expandir o menu',
+  largura: 'Largura do menu',
+  fechar: 'Fechar',
+}
 </script>
 
 <style>
@@ -111,18 +183,18 @@ body {
   background: radial-gradient(circle at 30% 20%, #2b3a55, #11151d 70%);
 }
 
-html[data-tema='claro'] body {
+html[data-ros-tema='claro'] body {
   color: #1c1c1e;
   background: radial-gradient(circle at 30% 20%, #dfe7f5, #f4f4f7 70%);
 }
 
-html[data-tema='claro'] .janela {
+html[data-ros-tema='claro'] .janela {
   background: #fafafc;
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 
 .vitrine {
-  max-width: 720px;
+  max-width: 900px;
   margin: 0 auto;
   padding: 24px 16px 64px;
 }
@@ -148,6 +220,15 @@ html[data-tema='claro'] .janela {
   background: rgba(255, 255, 255, 0.05);
 }
 
+.vitrine__espaco {
+  flex: 1;
+}
+
+.vitrine__corpo {
+  margin: 0;
+  padding: 16px;
+}
+
 .janela {
   position: relative;
   height: 360px;
@@ -156,5 +237,10 @@ html[data-tema='claro'] .janela {
   border-radius: 12px;
   background: #1d2129;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.janela--casca {
+  height: 420px;
+  padding: 0;
 }
 </style>

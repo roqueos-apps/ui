@@ -5,12 +5,14 @@ import { describe, test, expect, vi } from 'vitest'
 import { nextTick } from 'vue'
 import RosFolha from '../src/RosFolha.vue'
 import RosConfirmar from '../src/RosConfirmar.vue'
+import RosGaveta from '../src/RosGaveta.vue'
 import { montadorDe } from './montar.js'
 
 const SRC_DO_KIT = `${process.cwd()}/src/`
 
 const casos = [
   ['RosFolha', RosFolha, { titulo: 'Ajustes', rotuloFechar: 'Fechar' }],
+  ['RosGaveta', RosGaveta, { titulo: 'Notas', rotuloFechar: 'Fechar' }],
   [
     'RosConfirmar',
     RosConfirmar,

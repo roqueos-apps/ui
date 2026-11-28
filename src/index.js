@@ -16,5 +16,20 @@ export { default as RosInterruptor } from './RosInterruptor.vue'
 export { default as RosFolha } from './RosFolha.vue'
 export { default as RosConfirmar } from './RosConfirmar.vue'
 export { default as RosVazio } from './RosVazio.vue'
+// 0.8.0: a casca de app (o menu da esquerda, o trilho, a gaveta do celular).
+export { default as RosCasca } from './RosCasca.vue'
+export { default as RosGaveta } from './RosGaveta.vue'
+export { default as RosCabecalhoMovel } from './RosCabecalhoMovel.vue'
+export { default as RosItemDeNavegacao } from './RosItemDeNavegacao.vue'
+export { default as RosSecao } from './RosSecao.vue'
+export {
+  CASCA_COMPACTA_ABAIXO,
+  CHAVE_DA_CASCA,
+  CONTEUDO_MINIMO_DA_CASCA,
+  LARGURA_DO_TRILHO,
+  MODOS_DA_CASCA,
+  PASSO_DO_DIVISOR,
+  useCasca,
+} from './casca.js'
 export { ICONES } from './icones.js'
 export { prenderFoco, focaveis } from './foco.js'

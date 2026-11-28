@@ -6,6 +6,36 @@ versão menor; mudar o que um componente faz com a mesma prop, ou tirar uma, é 
 
 ## [Não lançado]
 
+## [0.8.0] - 2026-11-28
+
+A casca de app, para um app de fora ter o mesmo menu dos de dentro do RoqueOS. Tudo novo:
+nenhum componente que existia mudou.
+
+### Adicionado
+
+- **`RosCasca`**: o menu da esquerda que abre (com a largura que a pessoa arrasta), recolhe
+  num trilho de 64 px e esconde, e que no celular vira cabeçalho com gaveta. Os estados, os
+  números e o comportamento são os da `ROSAppShell` do RoqueOS: compacta abaixo de 560 px,
+  trilho sozinho quando o conteúdo ficaria com menos de 480, divisor pelas setas, Home e End,
+  menu escondido fora do Tab. O app passa `celular` (do `sistema.tela`), `guardar` (sobre o
+  `sistema.armazenamento`, chave `casca`) e os `textos`; o Cmd/Ctrl+B ele registra pelo
+  `sistema.atalhos` e chama `alternar()`, porque o kit não escuta a `window`.
+- **`RosGaveta`**, **`RosCabecalhoMovel`**, **`RosItemDeNavegacao`** e **`RosSecao`**: a gaveta
+  dentro do app (passa no `testarSobreposicao`), a faixa do celular, o item que sabe se está no
+  trilho ou na gaveta e o grupo com título.
+- **`useCasca`** e os números da casca, iguais aos do `app-sdk` 0.4.0 (`test/casca.spec.js`
+  reprova quando a cópia se afasta).
+- **`testarCasca`** em `@roqueos-apps/ui/comportamento`: os cinco comportamentos da casca, para
+  o RoqueOS rodar contra a `ROSAppShell` como já roda o de sobreposição.
+- Ícones `first_page`, `last_page`, `menu_open` e `sell`.
+- A vitrine do `yarn dev` ganha a casca, os cinco temas do RoqueOS (`?tema=`) e `?celular=1`.
+
+### Mudado
+
+- `devDependency` do `app-sdk` de 0.2.0 para 0.4.0: o `regras.spec.js` confere o kit contra a
+  lista de variáveis do SDK instalado, e as peças novas usam as variáveis da 0.4.0 (accent da
+  janela, escalas, superfícies), sempre com valor de reserva.
+
 ### Mudado
 
 - A documentação segue o padrão da família (18/11/2026): inglês como principal em `docs/`, o par
