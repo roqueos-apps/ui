@@ -118,6 +118,7 @@
       :acento="acento"
       :rotulo-fechar="textos.fechar"
       :id-do-painel="idDaGaveta"
+      :area-segura="areaSegura"
     >
       <RegiaoDaCasca gaveta>
         <div v-if="$slots['menu-topo']" class="rui-casca__topo rui-casca__topo--gaveta">
@@ -171,6 +172,8 @@ const props = defineProps({
     validator: (v) => ['aberto', 'trilho', 'escondido'].includes(v),
   },
   guardar: { type: Object, default: null },
+  /** O `sistema.tela.areaSegura()` do app, que a gaveta respeita no celular. */
+  areaSegura: { type: Object, default: null },
   /**
    * `{ navegacao, ferramentas, menu, mostrar, esconder, recolher, expandir, largura, fechar }`,
    * no idioma do app.
