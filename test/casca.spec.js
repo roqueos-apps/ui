@@ -327,6 +327,18 @@ describe('a área segura da gaveta', () => {
 
   // A janela do app no RoqueOS já começa abaixo da barra de status: o inset do topo cru desce
   // o conteúdo duas vezes (o `jogo-area-segura-do-topo.spec.js` do RoqueOS reprova o kit por isso).
+  // O texto da lista aparecia entre os itens da gaveta, com o painel a 84% no claro.
+  test('o painel da gaveta é opaco nos dois temas', () => {
+    const fonte = readFileSync(resolve('src/RosGaveta.vue'), 'utf8')
+    const fundos = [...fonte.matchAll(/rui-gaveta__painel \{[^}]*?background: ([^;]+);/g)].map(
+      (m) => m[1],
+    )
+    expect(fundos).toEqual([
+      'rgb(var(--ros-surface-0-rgb, 30, 30, 30))',
+      'rgb(var(--ros-surface-1-rgb, 250, 250, 252))',
+    ])
+  })
+
   test('nenhum arquivo do kit soma o env(safe-area-inset-top) cru', () => {
     const pasta = resolve('src')
     const crus = readdirSync(pasta).filter((nome) =>
