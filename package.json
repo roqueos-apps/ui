@@ -31,7 +31,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "app:check": "app check --sdk",
-    "verificar": "yarn lint && yarn format:check && yarn test && yarn app:check"
+    "verificar": "yarn lint && yarn format:check && yarn test && yarn app:check && yarn e2e",
+    "e2e": "node scripts/e2e.mjs --raiz=body"
   },
   "peerDependencies": {
     "vue": "^3.5.0"
@@ -45,6 +46,7 @@
     "eslint-plugin-vue": "10.6.2",
     "globals": "16.4.0",
     "jsdom": "26.1.0",
+    "playwright": "1.63.0",
     "prettier": "3.3.3",
     "vite": "7.3.1",
     "vitest": "3.2.4",

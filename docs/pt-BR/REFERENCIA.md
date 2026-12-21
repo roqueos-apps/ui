@@ -112,16 +112,17 @@ Eventos e slots:
 
 Dos `scripts` do [package.json](../../package.json) e de [scripts/](../../scripts/icones.mjs):
 
-| Comando                                    | O que faz                                                         | Códigos de saída                                         |
-| ------------------------------------------ | ----------------------------------------------------------------- | -------------------------------------------------------- |
-| `yarn verificar`                           | `lint`, `format:check`, `test`, `app:check`, nesta ordem          | 0 tudo verde; diferente de 0 no primeiro que falha       |
-| `yarn lint`                                | `eslint .` ([eslint.config.js](../../eslint.config.js))           | 0 ou 1                                                   |
-| `yarn format` / `yarn format:check`        | `prettier --write .` / `prettier --check .`                       | `--check`: 0 ou 1                                        |
-| `yarn test`                                | `vitest run` ([vite.config.js](../../vite.config.js))             | 0 ou 1                                                   |
-| `yarn app:check`                           | `app check --sdk`: só a regra de script de instalação             | 0 ok, 1 um problema, 2 uso errado                        |
-| `yarn dev`                                 | `vite`: a vitrine                                                 | roda até parar                                           |
-| `node scripts/icones.mjs <extras> nome...` | acrescenta ícones ao `src/icones.js` a partir do `@quasar/extras` | 0 gravou; 2 uso; 1 (erro não tratado) ícone desconhecido |
-| `node scripts/icones.mjs <extras> --todos` | regera os ícones que já estão na lista                            | o mesmo                                                  |
+| Comando                                    | O que faz                                                                                                                                                                                                      | Códigos de saída                                         |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `yarn verificar`                           | `lint`, `format:check`, `test`, `app:check`, nesta ordem                                                                                                                                                       | 0 tudo verde; diferente de 0 no primeiro que falha       |
+| `yarn lint`                                | `eslint .` ([eslint.config.js](../../eslint.config.js))                                                                                                                                                        | 0 ou 1                                                   |
+| `yarn format` / `yarn format:check`        | `prettier --write .` / `prettier --check .`                                                                                                                                                                    | `--check`: 0 ou 1                                        |
+| `yarn test`                                | `vitest run` ([vite.config.js](../../vite.config.js))                                                                                                                                                          | 0 ou 1                                                   |
+| `yarn app:check`                           | `app check --sdk`: só a regra de script de instalação                                                                                                                                                          | 0 ok, 1 um problema, 2 uso errado                        |
+| `yarn e2e`                                 | `scripts/e2e.mjs` (cópia do e2e do jogo-sdk): o app no Chromium sem janela, desktop e celular; reprova erro de página ou console, 4xx da própria origem, nada montado ou tela vazia; fotos em `artifacts/e2e/` | `yarn e2e`                                               |
+| `yarn dev`                                 | `vite`: a vitrine                                                                                                                                                                                              | roda até parar                                           |
+| `node scripts/icones.mjs <extras> nome...` | acrescenta ícones ao `src/icones.js` a partir do `@quasar/extras`                                                                                                                                              | 0 gravou; 2 uso; 1 (erro não tratado) ícone desconhecido |
+| `node scripts/icones.mjs <extras> --todos` | regera os ícones que já estão na lista                                                                                                                                                                         | o mesmo                                                  |
 
 ## 5. Arquivos e pastas
 
