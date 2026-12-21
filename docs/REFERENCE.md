@@ -111,16 +111,17 @@ Events and slots:
 
 From [package.json](../package.json) `scripts` and [scripts/](../scripts/icones.mjs):
 
-| Command                                    | What it does                                          | Exit codes                                          |
-| ------------------------------------------ | ----------------------------------------------------- | --------------------------------------------------- |
-| `yarn verificar`                           | `lint`, `format:check`, `test`, `app:check`, in order | 0 all green; non-zero at the first that fails       |
-| `yarn lint`                                | `eslint .` ([eslint.config.js](../eslint.config.js))  | 0 or 1                                              |
-| `yarn format` / `yarn format:check`        | `prettier --write .` / `prettier --check .`           | `--check`: 0 or 1                                   |
-| `yarn test`                                | `vitest run` ([vite.config.js](../vite.config.js))    | 0 or 1                                              |
-| `yarn app:check`                           | `app check --sdk`: only the install-script rule       | 0 ok, 1 a problem, 2 wrong usage                    |
-| `yarn dev`                                 | `vite`: the showcase                                  | runs until stopped                                  |
-| `node scripts/icones.mjs <extras> name...` | adds icons to `src/icones.js` from `@quasar/extras`   | 0 written; 2 usage; 1 (uncaught error) unknown icon |
-| `node scripts/icones.mjs <extras> --todos` | regenerates the icons already in the list             | same                                                |
+| Command                                    | What it does                                                                                                                                                                                                                     | Exit codes                                          |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `yarn verificar`                           | `lint`, `format:check`, `test`, `app:check`, in order                                                                                                                                                                            | 0 all green; non-zero at the first that fails       |
+| `yarn lint`                                | `eslint .` ([eslint.config.js](../eslint.config.js))                                                                                                                                                                             | 0 or 1                                              |
+| `yarn format` / `yarn format:check`        | `prettier --write .` / `prettier --check .`                                                                                                                                                                                      | `--check`: 0 or 1                                   |
+| `yarn test`                                | `vitest run` ([vite.config.js](../vite.config.js))                                                                                                                                                                               | 0 or 1                                              |
+| `yarn app:check`                           | `app check --sdk`: only the install-script rule                                                                                                                                                                                  | 0 ok, 1 a problem, 2 wrong usage                    |
+| `yarn e2e`                                 | `scripts/e2e.mjs` (copy of the jogo-sdk e2e): the app in headless Chromium on desktop and phone; fails on page or console errors, a 4xx from the same origin, nothing mounted or a blank screen; screenshots in `artifacts/e2e/` | `yarn e2e`                                          |
+| `yarn dev`                                 | `vite`: the showcase                                                                                                                                                                                                             | runs until stopped                                  |
+| `node scripts/icones.mjs <extras> name...` | adds icons to `src/icones.js` from `@quasar/extras`                                                                                                                                                                              | 0 written; 2 usage; 1 (uncaught error) unknown icon |
+| `node scripts/icones.mjs <extras> --todos` | regenerates the icons already in the list                                                                                                                                                                                        | same                                                |
 
 ## 5. Files and folders
 
